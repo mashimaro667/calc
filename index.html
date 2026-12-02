@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="계산기">
+<title>계산기</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root{
+    --w: min(100vw, 480px);
+    --num: #1b1b1b;
+    --op: #272727;
+    --teal: #3b7a6e;
+    --teal-text: #4f9283;
+    --red: #e3786e;
+    --icon: #d4d4d4;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;background:#000;color:#fff;overflow:hidden;
+    font-family:"SamsungOne","Samsung Sans","Roboto","Noto Sans KR",system-ui,-apple-system,sans-serif;
+    -webkit-user-select:none;user-select:none;touch-action:manipulation;overscroll-behavior:none}
+  #app{position:relative;width:var(--w);height:100dvh;margin:0 auto;display:flex;flex-direction:column}
+
+  /* 위 아이콘 줄 */
+  .top{height:calc(var(--w)*0.19);display:flex;align-items:center;justify-content:space-between;
+    padding:0 calc(var(--w)*0.08) 0 calc(var(--w)*0.085);flex:none}
+  .top .right{display:flex;gap:calc(var(--w)*0.045)}
+  .ic{width:calc(var(--w)*0.06);height:calc(var(--w)*0.06);display:flex;align-items:center;justify-content:center;
+    background:none;border:0;color:var(--icon);cursor:pointer;padding:0}
+  .ic svg{width:100%;height:100%}
+  .ic:active{opacity:.5}
+
+  /* 표시창 */
+  .display{flex:1;min-height:0;display:flex;flex-direction:column;align-items:flex-end;
+    padding:calc(var(--w)*0.06) calc(var(--w)*0.09) 0 calc(var(--w)*0.08);overflow:hidden}
+  .expr{width:100%;text-align:right;font-weight:300;line-height:1.15;word-break:break-all;letter-spacing:-.01em;
+    font-size:calc(var(--w)*0.13)}
+  .expr.s1{font-size:calc(var(--w)*0.10)}
+  .expr.s2{font-size:calc(var(--w)*0.08)}
+  .expr.s3{font-size:calc(var(--w)*0.066)}
+  .caret{display:inline-block;width:2px;height:1.05em;background:var(--teal-text);vertical-align:-0.13em;margin-left:2px;
+    animation:blink 1s step-end infinite}
+  .caret.off{visibility:hidden;animation:none}
+  @keyframes blink{50%{opacity:0}}
+  .preview{margin-top:calc(var(--w)*0.03);font-size:calc(var(--w)*0.065);color:#8a8a8a;font-weight:300;min-height:1.2em;text-align:right}
+
+  /* 키패드 */
+  .pad{position:relative;flex:none;height:calc(var(--w)*1.12);padding:0 calc(var(--w)*0.09) calc(var(--w)*0.05)}
+  .grid{display:grid;grid-template-columns:repeat(4,calc(var(--w)*0.17));grid-auto-rows:calc(var(--w)*0.17);
+    column-gap:calc(var(--w)*0.046);row-gap:calc(var(--w)*0.063)}
+  .k{border:0;border-radius:50%;background:var(--num);color:#fff;font-size:calc(var(--w)*0.085);font-weight:400;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:inherit;padding:0}
+  .k.op{background:var(--op);font-size:calc(var(--w)*0.09);font-weight:300}
+  .k.eq{background:var(--teal)}
+  .k.c{color:var(--red);font-size:calc(var(--w)*0.09);font-weight:300}
+  .k svg{width:42%;height:42%}
+  .k:active,.k.pressed{filter:brightness(1.7)}
+
+  /* 계산 기록 */
+  .hist{position:absolute;left:0;top:0;bottom:calc(var(--w)*0.05);width:calc(var(--w)*0.697);display:none;flex-direction:column;background:#000}
+  .hist.show{display:flex}
+  .hist::after{content:"";position:absolute;right:0;top:calc(var(--w)*0.02);bottom:0;width:1px;background:#4a4a4a}
+  .hlist{flex:1;overflow-y:auto;padding:calc(var(--w)*0.03) calc(var(--w)*0.045) calc(var(--w)*0.02) calc(var(--w)*0.06);
+    display:flex;flex-direction:column;-webkit-user-select:none}
+  .hlist .sp{flex:1}
+  .he{text-align:right;margin-top:calc(var(--w)*0.05)}
+  .he .e{font-size:calc(var(--w)*0.042);color:#fff;word-break:break-all;line-height:1.35}
+  .he .r{font-size:calc(var(--w)*0.054);color:var(--teal-text);margin-top:calc(var(--w)*0.02);word-break:break-all}
+  .hempty{color:#777;text-align:center;margin:auto;font-size:calc(var(--w)*0.042)}
+  .hdel{flex:none;align-self:center;margin-right:1px;width:calc(var(--w)*0.41);height:calc(var(--w)*0.12);border-radius:999px;border:0;
+    background:#3a3a3c;color:#fff;font-weight:700;font-size:calc(var(--w)*0.045);font-family:inherit;cursor:pointer}
+  .hdel:active{filter:brightness(1.4)}
+
+  .toast{position:fixed;left:50%;bottom:18%;transform:translateX(-50%);background:#3a3a3c;color:#fff;padding:10px 18px;border-radius:20px;
+    font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+  .toast.show{opacity:1}
+
+  /* 숨은 설정 */
+  .sheet{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:flex-end;justify-content:center;z-index:10}
+  .sheet.show{display:flex}
+  .box{width:var(--w);background:#1c1c1e;border-radius:22px 22px 0 0;padding:22px 22px calc(22px + env(safe-area-inset-bottom))}
+  .box h3{font-size:17px;font-weight:600;margin-bottom:14px}
+  .box label{display:block;font-size:13px;color:#aaa;margin:12px 0 6px}
+  .row{display:flex;gap:8px}
+  .box input[type=text]{flex:1;min-width:0;background:#2c2c2e;border:1px solid #3a3a3c;border-radius:12px;color:#fff;
+    font-size:24px;letter-spacing:3px;padding:10px 12px;font-family:inherit;-webkit-user-select:text;user-select:text}
+  .btn{background:#2c2c2e;border:0;color:#fff;border-radius:12px;padding:0 14px;font-size:14px;font-family:inherit;cursor:pointer}
+  .btn.main{background:var(--teal);font-weight:600;flex:1;height:48px;font-size:16px}
+  .hint{font-size:12.5px;color:#9a9a9a;margin-top:6px;line-height:1.5}
+  .sw{display:flex;align-items:center;justify-content:space-between;margin-top:16px;font-size:15px}
+  .sw input{width:46px;height:26px;accent-color:var(--teal)}
+  .state{font-size:13px;margin-top:10px;color:#9a9a9a}
+  .state b{color:var(--teal-text)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <button class="ic" id="btnHist" aria-label="계산 기록"></button>
+    <div class="right">
+      <button class="ic" id="btnRuler" aria-label="단위 변환">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+          <rect x="1.6" y="7.2" width="20.8" height="9.6" rx="1.8" transform="rotate(-45 12 12)"/>
+          <path d="M8.6 8.6l1.6 1.6M11 6.2l1.1 1.1M13.4 3.8l1.6 1.6M6.2 11l1.1 1.1M3.8 13.4l1.6 1.6"/>
+        </svg>
+      </button>
+      <button class="ic" id="btnSci" aria-label="공학용 계산기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+          <rect x="2.5" y="2.5" width="19" height="19" rx="3"/>
+          <path d="M6.5 13l2 1.2 3-7.2h6"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="display">
+    <div class="expr" id="expr"></div>
+    <div class="preview" id="preview"></div>
+  </div>
+
+  <div class="pad">
+    <div class="grid" id="grid"></div>
+    <div class="hist" id="hist">
+      <div class="hlist" id="hlist"></div>
+      <button class="hdel" id="hdel">계산기록 삭제</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="sheet" id="sheet">
+  <div class="box">
+    <h3>설정</h3>
+    <label>목표값 (월일시분 8자리)</label>
+    <div class="row">
+      <input type="text" id="tgt" inputmode="numeric" maxlength="8" placeholder="12022240" autocomplete="off">
+      <button class="btn" id="tgtNow">지금 시각</button>
+    </div>
+    <div class="hint">예: 12월 2일 22시 40분 → 12022240</div>
+    <div class="sw"><span>사용</span><input type="checkbox" id="armed"></div>
+    <div class="state" id="state"></div>
+    <div class="row" style="margin-top:18px">
+      <button class="btn" id="sheetClose" style="height:48px">닫기</button>
+      <button class="btn main" id="sheetSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const ICON_HIST = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.3 8.2A8.5 8.5 0 1 1 3.5 12"/><path d="M3.6 4.2v4.3h4.3"/><path d="M12 7.4V12h3.4"/></svg>';
+  const ICON_CALC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><rect x="7" y="5.5" width="10" height="4" rx=".8"/><circle cx="8" cy="13" r=".5" fill="currentColor"/><circle cx="12" cy="13" r=".5" fill="currentColor"/><circle cx="16" cy="13" r=".5" fill="currentColor"/><circle cx="8" cy="16.2" r=".5" fill="currentColor"/><circle cx="12" cy="16.2" r=".5" fill="currentColor"/><circle cx="16" cy="16.2" r=".5" fill="currentColor"/><circle cx="8" cy="19" r=".5" fill="currentColor"/><circle cx="12" cy="19" r=".5" fill="currentColor"/><circle cx="16" cy="19" r=".5" fill="currentColor"/></svg>';
+  const ICON_BS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M8.5 5H21v14H8.5L2.5 12z"/><path d="M11.5 9l6 6M17.5 9l-6 6"/></svg>';
+  const OPS = '+-*/';
+  const SHOW = {'*':'×','/':'÷','-':'−','+':'+'};
+
+  // ---------- 저장값 ----------
+  const store = {
+    get(k, d){ try{ const v = localStorage.getItem('calc.'+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
+    set(k, v){ try{ localStorage.setItem('calc.'+k, JSON.stringify(v)); }catch(e){} }
+  };
+  let history = store.get('history', []);
+  let target = store.get('target', '');
+  let armed = store.get('armed', false);
+
+  // ---------- 계산 상태 ----------
+  let expr = '';          // 내부 식 (* / - + ( ) % .)
+  let justEval = false;   // 방금 = 을 눌렀는지
+  let force = null;       // {digits, idx, base} 마술 진행 중
+
+  // ---------- 키패드 ----------
+  const KEYS = [
+    ['C','c'],['⌫','bs'],['%','op2'],['÷','op'],
+    ['7'],['8'],['9'],['×','op'],
+    ['4'],['5'],['6'],['−','op'],
+    ['1'],['2'],['3'],['+','op'],
+    ['( )'],['0'],['.'],['=','eq']
+  ];
+  const VAL = {'C':'C','⌫':'BS','%':'%','÷':'/','×':'*','−':'-','+':'+','( )':'()','.':'.','=':'='};
+  const grid = $('grid');
+  KEYS.forEach(([label, cls]) => {
+    const b = document.createElement('button');
+    b.className = 'k' + (cls==='op'||cls==='op2' ? ' op' : cls==='eq' ? ' op eq' : cls==='c' ? ' c' : cls==='bs' ? ' c' : '');
+    if (cls==='op2') b.style.fontSize = 'calc(var(--w)*0.08)';
+    b.innerHTML = label==='⌫' ? ICON_BS : label;
+    const v = VAL[label] || label;
+    b.dataset.v = v;
+    if (['/','*','-','+','='].includes(v)) b.dataset.col = '1';
+    grid.appendChild(b);
+  });
+
+  // 길게 누르면 마술 취소 (C), 짧게 누르면 그냥 키
+  let lpTimer = null, lpFired = false;
+  grid.addEventListener('pointerdown', e => {
+    const b = e.target.closest('.k'); if (!b) return;
+    e.preventDefault();
+    if (navigator.vibrate) navigator.vibrate(8);
+    lpFired = false;
+    if (b.dataset.v === 'C' && force) {
+      lpTimer = setTimeout(() => { lpFired = true; cancelForce(); }, 700);
+    }
+  });
+  grid.addEventListener('pointerup', e => {
+    clearTimeout(lpTimer);
+    const b = e.target.closest('.k'); if (!b || lpFired) return;
+    press(b.dataset.v);
+  });
+  grid.addEventListener('pointerleave', () => clearTimeout(lpTimer));
+  grid.addEventListener('contextmenu', e => e.preventDefault());
+
+  // ---------- 숫자 모양 ----------
+  function commas(numStr){
+    if (numStr === '' ) return '';
+    const neg = numStr[0] === '-';
+    let s = neg ? numStr.slice(1) : numStr;
+    const dot = s.indexOf('.');
+    let ip = dot < 0 ? s : s.slice(0, dot);
+    const fp = dot < 0 ? '' : s.slice(dot);
+    ip = ip.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return (neg ? '-' : '') + ip + fp;
+  }
+  function pretty(e){
+    // 식의 숫자에 쉼표, 연산자는 화면용 기호로
+    let out = '', num = '';
+    const flush = () => { if (num) { out += commas(num); num = ''; } };
+    for (let i = 0; i < e.length; i++){
+      const ch = e[i];
+      if (/[\d.]/.test(ch)) { num += ch; continue; }
+      flush();
+      if (ch === '-' && (i === 0 || e[i-1] === '(')) { out += '-'; continue; }
+      out += SHOW[ch] || ch;
+    }
+    flush();
+    return out;
+  }
+  function fmtResult(n){
+    if (!isFinite(n)) return null;
+    let s;
+    if (Math.abs(n) >= 1e15 || (Math.abs(n) < 1e-9 && n !== 0)) {
+      s = n.toExponential(9).replace(/\.?0+e/, 'e');
+      return s;
+    }
+    s = parseFloat(n.toPrecision(15)).toString();
+    if (s.includes('e')) s = n.toFixed(10).replace(/\.?0+$/, '');
+    return s;
+  }
+
+  // ---------- 계산 (괄호, 우선순위, %) ----------
+  function evaluate(e){
+    // 닫히지 않은 괄호 자동으로 닫기
+    let open = 0; for (const ch of e) { if (ch==='(') open++; else if (ch===')') open--; }
+    e = e + ')'.repeat(Math.max(0, open));
+    const toks = [];
+    for (let i = 0; i < e.length;){
+      const ch = e[i];
+      if (/[\d.]/.test(ch)) { let j = i; while (j < e.length && /[\d.]/.test(e[j])) j++; toks.push(parseFloat(e.slice(i, j))); i = j; continue; }
+      if (ch === '-' && (toks.length === 0 || toks[toks.length-1] === '(' || (typeof toks[toks.length-1] === 'string' && OPS.includes(toks[toks.length-1])))) { toks.push('neg'); i++; continue; }
+      toks.push(ch); i++;
+    }
+    const out = [], st = [];
+    const prec = {'+':1,'-':1,'*':2,'/':2,'neg':3};
+    for (const t of toks){
+      if (typeof t === 'number') out.push(t);
+      else if (t === '%') out.push('%');
+      else if (t === '(') st.push(t);
+      else if (t === ')') { while (st.length && st[st.length-1] !== '(') out.push(st.pop()); st.pop(); }
+      else {
+        while (st.length && st[st.length-1] !== '(' && t !== 'neg' && prec[st[st.length-1]] >= prec[t]) out.push(st.pop());
+        st.push(t);
+      }
+    }
+    while (st.length) out.push(st.pop());
+    const s = [];
+    for (const t of out){
+      if (typeof t === 'number') s.push(t);
+      else if (t === '%') s.push(s.pop() / 100);
+      else if (t === 'neg') s.push(-s.pop());
+      else { const b = s.pop(), a = s.pop(); if (a === undefined || b === undefined) throw 0;
+        if (t === '/' && b === 0) throw 'div0';
+        s.push(t==='+'?a+b : t==='-'?a-b : t==='*'?a*b : a/b); }
+    }
+    if (s.length !== 1 || !isFinite(s[0])) throw 0;
+    return s[0];
+  }
+
+  const last = () => expr[expr.length-1] || '';
+  const curNumber = () => { const m = expr.match(/[\d.]*$/); return m ? m[0] : ''; };
+
+  // ---------- 키 처리 ----------
+  function press(v){
+    if (force) return pressForced(v);
+
+    if (v === 'C') { expr = ''; justEval = false; return render(); }
+    if (v === 'BS') { if (justEval) { justEval = false; } expr = expr.slice(0, -1); return render(); }
+
+    if (/\d/.test(v)) {
+      if (justEval) { expr = ''; justEval = false; }
+      if (last() === ')' || last() === '%') expr += '*';
+      const n = curNumber();
+      if (n.replace('.','').length >= 15) return toast('최대 15자리까지 입력할 수 있습니다');
+      if (n === '0') expr = expr.slice(0, -1);
+      expr += v; return render();
+    }
+    if (v === '.') {
+      if (justEval) { expr = ''; justEval = false; }
+      const n = curNumber();
+      if (n.includes('.')) return;
+      if (last() === ')' || last() === '%') expr += '*';
+      expr += n === '' ? '0.' : '.'; return render();
+    }
+    if (v === '()') {
+      if (justEval) { justEval = false; }
+      let open = 0; for (const ch of expr) { if (ch==='(') open++; else if (ch===')') open--; }
+      const l = last();
+      if (open > 0 && (/[\d%)]/.test(l))) expr += ')';
+      else { if (/[\d%)]/.test(l)) expr += '*'; expr += '('; }
+      return render();
+    }
+    if (v === '%') {
+      if (/[\d)]/.test(last())) { justEval = false; expr += '%'; render(); }
+      return;
+    }
+    if (OPS.includes(v)) {
+      // 마술: = 바로 뒤에 − 를 누르면 시작
+      if (v === '-' && justEval && armed && /^\d{8}$/.test(target)) {
+        const R = Number(expr);
+        const T = Number(target);
+        if (Number.isInteger(R) && R - T > 0) {
+          force = { digits: String(R - T), idx: 0, base: expr };
+          expr = expr + '-'; justEval = false;
+          return render();
+        }
+      }
+      justEval = false;
+      const l = last();
+      if (expr === '') { if (v === '-') { expr = '-'; render(); } return; }
+      if (l === '(') { if (v === '-') { expr += '-'; render(); } return; }
+      if (OPS.includes(l)) { if (expr.length === 1 || expr[expr.length-2] === '(') return; expr = expr.slice(0, -1) + v; return render(); }
+      if (l === '.') expr = expr.slice(0, -1);
+      expr += v; return render();
+    }
+    if (v === '=') return equals();
+  }
+
+  // 마술 진행 중: = 말고는 어떤 버튼이든 정해 둔 숫자가 한 자리씩 찍힘
+  function pressForced(v){
+    if (v === '=') {
+      expr = force.base + '-' + force.digits;   // 덜 눌렀으면 나머지 자동 채움
+      force = null;
+      armed = false; store.set('armed', false);  // 한 번 쓰면 꺼짐
+      return equals();
+    }
+    if (force.idx < force.digits.length) {
+      expr += force.digits[force.idx++];
+      render();
+    }
+  }
+  function cancelForce(){
+    force = null; expr = ''; justEval = false;
+    if (navigator.vibrate) navigator.vibrate([20, 40, 20]);
+    render();
+  }
+
+  function equals(){
+    if (!expr || justEval) return;
+    if (OPS.includes(last()) || last() === '(') return;
+    let r;
+    try { r = evaluate(expr); }
+    catch (err) { return toast(err === 'div0' ? '0으로 나눌 수 없습니다' : '올바르지 않은 수식입니다'); }
+    const rs = fmtResult(r);
+    if (rs === null) return toast('올바르지 않은 수식입니다');
+    if (/^-?\d*\.?\d+$/.test(expr)) { return; } // 숫자만 있으면 기록 안 함
+    history.push({ e: pretty(expr), r: '=' + commas(rs) });
+    if (history.length > 100) history = history.slice(-100);
+    store.set('history', history);
+    expr = rs; justEval = true;
+    render(); renderHist();
+  }
+
+  // ---------- 화면 ----------
+  function render(){
+    const el = $('expr');
+    const shown = expr === '' ? '0' : pretty(expr);
+    const len = shown.length;
+    el.className = 'expr' + (len > 22 ? ' s3' : len > 15 ? ' s2' : len > 10 ? ' s1' : '');
+    const caretOff = force && force.idx >= force.digits.length;   // 숫자가 다 찍히면 커서가 사라짐 (진행자만 아는 표시)
+    el.innerHTML = '';
+    el.appendChild(document.createTextNode(shown));
+    const c = document.createElement('span'); c.className = 'caret' + (caretOff || justEval ? ' off' : '');
+    el.appendChild(c);
+
+    let pv = '';
+    if (!force && !justEval && /[+\-*/%(]/.test(expr.replace(/^-/, '')) && !OPS.includes(last()) && last() !== '(') {
+      try { const r = fmtResult(evaluate(expr)); if (r !== null) pv = commas(r); } catch (e) {}
+    }
+    $('preview').textContent = pv;
+  }
+
+  function renderHist(){
+    const box = $('hlist');
+    box.innerHTML = '';
+    if (!history.length) { box.innerHTML = '<div class="hempty">계산 기록이 없습니다</div>'; $('hdel').style.visibility = 'hidden'; return; }
+    $('hdel').style.visibility = 'visible';
+    const sp = document.createElement('div'); sp.className = 'sp'; box.appendChild(sp);
+    history.forEach(h => {
+      const d = document.createElement('div'); d.className = 'he';
+      const e = document.createElement('div'); e.className = 'e'; e.textContent = h.e;
+      const r = document.createElement('div'); r.className = 'r'; r.textContent = h.r;
+      d.appendChild(e); d.appendChild(r); box.appendChild(d);
+    });
+    box.scrollTop = box.scrollHeight;
+  }
+
+  let histOpen = false;
+  function setHist(open){
+    histOpen = open;
+    $('hist').classList.toggle('show', open);
+    $('btnHist').innerHTML = open ? ICON_CALC : ICON_HIST;
+    // 기록이 열리면 왼쪽 세 줄 버튼은 가려짐 (오른쪽 연산자 줄만 보임)
+    grid.querySelectorAll('.k').forEach(b => { if (!b.dataset.col) b.style.visibility = open ? 'hidden' : ''; });
+    if (open) renderHist();
+  }
+  $('btnHist').addEventListener('click', () => setHist(!histOpen));
+  $('hdel').addEventListener('click', () => { history = []; store.set('history', history); renderHist(); });
+  $('btnSci').addEventListener('click', () => {});
+
+  let toastT = null;
+  function toast(msg){
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1600);
+  }
+
+  // ---------- 숨은 설정 (자 아이콘) ----------
+  function stateText(){
+    if (!armed || !/^\d{8}$/.test(target)) return '상태: 꺼짐 (보통 계산기로 동작)';
+    const t = target;
+    return `상태: <b>대기 중</b> · ${+t.slice(0,2)}월 ${+t.slice(2,4)}일 ${+t.slice(4,6)}시 ${+t.slice(6,8)}분<br>= 다음에 − 를 누르면 시작, 한 번 쓰면 자동으로 꺼집니다.`;
+  }
+  function openSheet(){
+    $('tgt').value = target; $('armed').checked = armed; $('state').innerHTML = stateText();
+    $('sheet').classList.add('show');
+  }
+  $('btnRuler').addEventListener('click', openSheet);
+  $('sheetClose').addEventListener('click', () => $('sheet').classList.remove('show'));
+  $('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') $('sheet').classList.remove('show'); });
+  $('tgt').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 8); });
+  $('tgtNow').addEventListener('click', () => {
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    $('tgt').value = p(d.getMonth()+1) + p(d.getDate()) + p(d.getHours()) + p(d.getMinutes());
+    $('armed').checked = true;
+  });
+  $('sheetSave').addEventListener('click', () => {
+    const v = $('tgt').value;
+    if ($('armed').checked && !/^\d{8}$/.test(v)) { $('state').textContent = '목표값은 숫자 8자리로 넣어 주세요.'; return; }
+    const mm = +v.slice(0,2), dd = +v.slice(2,4), hh = +v.slice(4,6), mi = +v.slice(6,8);
+    if ($('armed').checked && (mm < 1 || mm > 12 || dd < 1 || dd > 31 || hh > 23 || mi > 59)) { $('state').textContent = '월일시분이 맞는지 확인해 주세요.'; return; }
+    target = v; armed = $('armed').checked;
+    store.set('target', target); store.set('armed', armed);
+    $('sheet').classList.remove('show');
+  });
+
+  $('btnHist').innerHTML = ICON_HIST;
+  render();
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
