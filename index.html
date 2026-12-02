@@ -354,6 +354,12 @@
 
   // 마술 진행 중: = 말고는 어떤 버튼이든 정해 둔 숫자가 한 자리씩 찍힘
   function pressForced(v){
+    if (v === 'C') { force = null; expr = ''; justEval = false; return render(); }   // C: 보통처럼 전부 지움
+    if (v === 'BS') {             // ⌫: 찍힌 숫자 한 자리씩 지움, 다 지우고 한 번 더 누르면 − 도 지워져 마술 취소
+      if (force.idx > 0) { force.idx--; expr = expr.slice(0, -1); }
+      else { expr = expr.slice(0, -1); force = null; }
+      return render();
+    }
     const done = force.idx >= force.digits.length;
     if (v === '=' && done) {      // 숫자가 화면에 다 찍힌 뒤에만 계산 (화면 식과 답이 항상 맞음)
       force = null;
